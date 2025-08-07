@@ -1,11 +1,12 @@
 const router = require('express').Router();
 const passport = require('passport');
 const { pick } = require('lodash');
-const { DEFAULT_PER_PAGE_COUNT, BEARER_KEY } = require('../config/constants');
+const { DEFAULT_PER_PAGE_COUNT, JWT_BEARER } = require('../config/constants');
 const { Order } = require('../models');
 
-router.all('*', passport.authenticate(BEARER_KEY));
+const { getPagingData, getPagination } = require('../helpers/pagination');
 
+router.all('*', passport.authenticate(JWT_BEARER));
 
 /**
  * @typedef {object} OrderPaginated
@@ -24,19 +25,26 @@ router.all('*', passport.authenticate(BEARER_KEY));
  * @return {OrderPaginated} 200 - Orders paginated list
  */
 router.get('/', (req, res, next) => {
-  const { pageIndex = 0, perPageCount = DEFAULT_PER_PAGE_COUNT } = req.query;
+  const sort = req.query.sort ?? ['id,asc'];
+  const q = req.query.q ?? '';
 
+ // Refine จะส่ง _page เริ่มจาก 1 → ต้องลบ 1 เพื่อใช้กับ offset
+  const pageIndex = isNaN(Number(req.query._page)) ? 0 : Number(req.query._page) - 1;
+  const perPageCount = isNaN(Number(req.query._limit)) ? DEFAULT_PER_PAGE_COUNT : Number(req.query._limit);
+
+  const { limit, offset } = getPagination(pageIndex, perPageCount);
+  
   Order.findAndCountAll({
-    offset: perPageCount * pageIndex,
-    limit: perPageCount,
+    offset,
+    limit,
   })
-    .then(({ count, rows }) =>
+    .then(({ count, rows }) => {
+      const response = getPagingData(rows, count, pageIndex, limit);
       res.json({
-        totalCount: count,
         pageIndex,
-        data: rows,
-      })
-    )
+        ...response,
+      });
+    })
     .catch(next);
 });
 
@@ -59,25 +67,26 @@ router.get('/', (req, res, next) => {
  * @return {Order} 200 - Created Order
  */
 router.post('/', (req, res, next) => {
-  Order.create(pick(req.body, [
-    'customerId',
-    'orderStatus',
-    'paymentMethod',
-    'shippingMethod',
-    'redeemPoint',
-    'usePromoCode',
-  ]))
+  Order.create(
+    pick(req.body, [
+      'customerId',
+      'orderStatus',
+      'paymentMethod',
+      'shippingMethod',
+      'redeemPoint',
+      'usePromoCode',
+    ])
+  )
     .then((order) => res.json(order))
     .catch(next);
 });
-
 
 /**
  * GET /api/orders/{id}
  * @summary Get single Order
  * @tags Orders
  * @security JWT
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @return {Order} 200 - Order
  */
 router.get('/:id', (req, res, next) =>
@@ -91,7 +100,7 @@ router.get('/:id', (req, res, next) =>
  * @summary Update single Order
  * @tags Orders
  * @security JWT
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @param {OrderCreationData} request.body.required
  * @return {Order} 200 - Updated Order
  */
@@ -119,7 +128,7 @@ router.patch('/:id', (req, res, next) =>
  * @summary Delete single Order
  * @tags Orders
  * @security JWT
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @return {integer} 200 - Deleted count
  */
 router.delete('/:id', (req, res, next) =>

@@ -1,7 +1,7 @@
 module.exports = (sequelize, DataTypes) => {
   /**
    * @typedef {object} ProductLog
-   * @property {string} id
+   * @property {number} id
    * @property {string} productId
    * @property {integer} qty
    * @property {number} costPrice
@@ -13,13 +13,13 @@ module.exports = (sequelize, DataTypes) => {
     'ProductLog',
     {
       id: {
-        type: DataTypes.STRING,
-        defaultValue: DataTypes.UUIDV1,
         allowNull: false,
+        autoIncrement: true,
         primaryKey: true,
+        type: DataTypes.INTEGER,
       },
       productId: {
-        type: DataTypes.STRING,
+        type: DataTypes.INTEGER,
         allowNull: false,
       },
       qty: {

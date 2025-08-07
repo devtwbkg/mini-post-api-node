@@ -6,8 +6,9 @@ const encrypt = (data, encryptionHash) =>
 module.exports = (sequelize, DataTypes) => {
   /**
    * @typedef {object} User
-   * @property {string} id
-   * @property {string} email
+   * @property {number} id
+   * @property {string} username
+   * @property {boolean} isActive
    * @property {string} createdAt - ISO Date
    * @property {string} updatedAt - ISO Date
    */
@@ -15,16 +16,19 @@ module.exports = (sequelize, DataTypes) => {
     'User',
     {
       id: {
-        type: DataTypes.STRING,
-        defaultValue: DataTypes.UUIDV1,
         allowNull: false,
+        autoIncrement: true,
         primaryKey: true,
+        type: DataTypes.INTEGER,
       },
-      email: {
+      username: {
         type: DataTypes.STRING(50),
-        validate: {
-          isEmail: true,
-        },
+        allowNull: false,
+      },
+      isActive: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: true,
       },
       refreshToken: {
         type: DataTypes.STRING,
@@ -54,12 +58,12 @@ module.exports = (sequelize, DataTypes) => {
     },
     {}
   );
-  User.associate = function() {
+  User.associate = function () {
     // associations can be defined here
   };
 
-  User.prototype.toJSON = function() {
-    const values = Object.assign({}, this.get());
+  User.prototype.toJSON = function () {
+    const values = { ...this.get() };
 
     delete values.password;
     delete values.encryptionHash;

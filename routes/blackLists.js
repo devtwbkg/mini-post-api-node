@@ -1,11 +1,13 @@
 const router = require('express').Router();
 const passport = require('passport');
 const { pick } = require('lodash');
+const { Op } = require('sequelize');
 const { DEFAULT_PER_PAGE_COUNT, JWT_BEARER } = require('../config/constants');
 const { BlackList } = require('../models');
+const { convertOrder } = require('../helpers/orderBy');
+const { getPagingData, getPagination } = require('../helpers/pagination');
 
 router.all('*', passport.authenticate(`${JWT_BEARER}`));
-
 
 /**
  * @typedef {object} BlackListPaginated
@@ -24,19 +26,33 @@ router.all('*', passport.authenticate(`${JWT_BEARER}`));
  * @return {BlackListPaginated} 200 - BlackLists paginated list
  */
 router.get('/', (req, res, next) => {
-  const { pageIndex = 0, perPageCount = DEFAULT_PER_PAGE_COUNT } = req.query;
+  const sort = req.query.sort ?? ['id,asc'];
+  const q = req.query.q ?? '';
 
+ // Refine จะส่ง _page เริ่มจาก 1 → ต้องลบ 1 เพื่อใช้กับ offset
+  const pageIndex = isNaN(Number(req.query._page)) ? 0 : Number(req.query._page) - 1;
+  const perPageCount = isNaN(Number(req.query._limit)) ? DEFAULT_PER_PAGE_COUNT : Number(req.query._limit);
+
+  const { limit, offset } = getPagination(pageIndex, perPageCount);
+
+  const sortBy = convertOrder(sort);
   BlackList.findAndCountAll({
-    offset: perPageCount * pageIndex,
-    limit: perPageCount,
+    where: {
+      name: {
+        [Op.like]: `%${q}%`,
+      },
+    },
+    offset,
+    limit,
+    order: sortBy,
   })
-    .then(({ count, rows }) =>
+    .then(({ count, rows }) => {
+      const response = getPagingData(rows, count, pageIndex, limit);
       res.json({
-        totalCount: count,
         pageIndex,
-        data: rows,
-      })
-    )
+        ...response,
+      });
+    })
     .catch(next);
 });
 
@@ -57,23 +73,17 @@ router.get('/', (req, res, next) => {
  * @return {BlackList} 200 - Created BlackList
  */
 router.post('/', (req, res, next) => {
-  BlackList.create(pick(req.body, [
-    'customerId',
-    'dealerId',
-    'name',
-    'remark',
-  ]))
+  BlackList.create(pick(req.body, ['customerId', 'dealerId', 'name', 'remark']))
     .then((blackList) => res.json(blackList))
     .catch(next);
 });
-
 
 /**
  * GET /api/black-lists/{id}
  * @summary Get single BlackList
  * @tags BlackLists
  * @security JWT
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @return {BlackList} 200 - BlackList
  */
 router.get('/:id', (req, res, next) =>
@@ -87,18 +97,13 @@ router.get('/:id', (req, res, next) =>
  * @summary Update single BlackList
  * @tags BlackLists
  * @security JWT
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @param {BlackListCreationData} request.body.required
  * @return {BlackList} 200 - Updated BlackList
  */
 router.patch('/:id', (req, res, next) =>
   BlackList.update(
-    pick(req.body, [
-      'customerId',
-      'dealerId',
-      'name',
-      'remark',
-    ]),
+    pick(req.body, ['customerId', 'dealerId', 'name', 'remark']),
     {
       where: { id: req.params.id },
       returning: true,
@@ -113,7 +118,7 @@ router.patch('/:id', (req, res, next) =>
  * @summary Delete single BlackList
  * @tags BlackLists
  * @security JWT
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @return {integer} 200 - Deleted count
  */
 router.delete('/:id', (req, res, next) =>

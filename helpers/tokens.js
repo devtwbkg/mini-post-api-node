@@ -31,7 +31,7 @@ const createAndSaveAuthTokens = async (user, req) => {
     req.connection.remoteAddress;
   await user.save();
 
-  return { userId: user.id, accessToken: `Bearer ${token}`, refreshToken };
+  return { userId: user.id, accessToken: `${token}`, refreshToken };
 };
 
 const createAndSaveResetPasswordToken = async (user) => {
@@ -46,8 +46,25 @@ const createAndSaveResetPasswordToken = async (user) => {
 
   return resetPasswordToken;
 };
+/**
+ * Extract userId from JWT token
+ * @param {string} token - JWT token (without Bearer prefix)
+ * @returns {number|null} userId or null if invalid
+ */
+const findUserIdFromJwtToken = (token) => {
+  try {
+    console.log('findUserIdFromJwtToken ', token);
+    const payload = jsonWebToken.verify(token, SECRET_KEY);
+    console.log('payload ', payload);
+    return payload.id; // เพราะตอนสร้าง token คุณเก็บ id ไว้ใน payload
+  } catch (error) {
+    console.error('Invalid JWT:', error.message);
+    return null;
+  }
+};
 
 module.exports = {
+  findUserIdFromJwtToken,
   createAndSaveAuthTokens,
   createAndSaveResetPasswordToken,
 };

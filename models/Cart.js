@@ -1,8 +1,11 @@
+const Customer = require("./Customer");
+
 module.exports = (sequelize, DataTypes) => {
   /**
    * @typedef {object} Cart
-   * @property {string} id
+   * @property {number} id
    * @property {string} cartStatus
+   * @property {string} billCode
    * @property {string} errorMessage
    * @property {number} total
    * @property {number} vat
@@ -21,15 +24,18 @@ module.exports = (sequelize, DataTypes) => {
     'Cart',
     {
       id: {
-        type: DataTypes.STRING,
-        defaultValue: DataTypes.UUIDV1,
         allowNull: false,
+        autoIncrement: true,
         primaryKey: true,
+        type: DataTypes.INTEGER,
       },
       cartStatus: {
         type: DataTypes.STRING,
       },
-      errorMessage: {
+      billCode: {
+        type: DataTypes.STRING,
+      },
+      paymentMethod: {
         type: DataTypes.STRING,
       },
       total: {
@@ -59,25 +65,31 @@ module.exports = (sequelize, DataTypes) => {
       redeemPointAmount: {
         type: DataTypes.FLOAT,
       },
+      change: {
+        type: DataTypes.FLOAT,
+      },
       customerId: {
-        type: DataTypes.STRING,
+        type: DataTypes.INTEGER,
+        references: {
+          model: Customer, // 'Actors' would also work
+          key: 'id',
+        },
       },
     },
     {}
   );
   Cart.associate = function (models) {
     // associations can be defined here
-    // Cart.belongsTo(models.CartProduct, {
-    //   as: 'cartItems',
-    //   through: 'CartProduct',
-    //   foreignKey: 'cartId', // replaces `productId`
-    //   sourceKey: 'id', // replaces `categoryId`
-    // });
     Cart.belongsTo(models.CartProduct, {
+      as: 'customer',
+      through: 'Customer',
+      foreignKey: 'customerId', // replaces `productId`
+      sourceKey: 'id', // replaces `categoryId`
+    });
+    Cart.hasMany(models.CartProduct, {
       as: 'cartItems',
-      through: 'CartProduct',
-      foreignKey: 'id', // replaces `productId`
-      targetKey: 'cartId',
+      foreignKey: 'cartId',
+      sourceKey: 'id',
     });
   };
 

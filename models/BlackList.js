@@ -13,10 +13,10 @@ module.exports = (sequelize, DataTypes) => {
     'BlackList',
     {
       id: {
-        type: DataTypes.STRING,
-        defaultValue: DataTypes.UUIDV1,
         allowNull: false,
+        autoIncrement: true,
         primaryKey: true,
+        type: DataTypes.INTEGER,
       },
       customerId: {
         type: DataTypes.STRING,
@@ -33,7 +33,7 @@ module.exports = (sequelize, DataTypes) => {
     },
     {}
   );
-  BlackList.associate = function() {
+  BlackList.associate = function () {
     // associations can be defined here
   };
 

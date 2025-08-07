@@ -1,6 +1,8 @@
 const router = require('express').Router();
 const passwordGenerator = require('generate-password');
+const passportJwt = require('passport-jwt');
 const { User } = require('../models');
+
 const {
   FRONT_APP_URL,
   EMAIL_FROM,
@@ -8,9 +10,11 @@ const {
 } = require('../config/constants');
 const mailgun = require('../config/mailgun');
 const {
+  findUserIdFromJwtToken,
   createAndSaveAuthTokens,
   createAndSaveResetPasswordToken,
 } = require('../helpers/tokens');
+// const { authenticateJwt } = require('../config/authenticateJwt');
 
 /**
  * @typedef {object} SentResponseData
@@ -19,7 +23,7 @@ const {
 
 /**
  * @typedef {object} AuthData
- * @property {string} email
+ * @property {string} username
  * @property {string} password
  */
 
@@ -35,11 +39,11 @@ router.post('/login', async (req, res) => {
   try {
     user = await User.findOne({
       where: {
-        email: req.body.email,
+        username: req.body.username,
       },
     });
     // eslint-disable-next-line no-empty
-  } catch (e) {}
+  } catch (e) { }
 
   if (!user || !user.isEqualPassword(req.body.password)) {
     res.status(401).json({
@@ -50,7 +54,24 @@ router.post('/login', async (req, res) => {
   }
 
   const tokenData = await createAndSaveAuthTokens(user, req);
-  res.json(tokenData);
+  res.json({ data: tokenData, success: true, message: 'success' });
+});
+/**
+ * GET /api/me
+ * @summary Login user
+ * @tags Auth
+ * @param {AuthData} request.body.required - User login data
+ * @return {AuthTokensData} 200 - User Tokens
+ */
+router.get('/me', (req, res) => {
+  const opts = {};
+  opts.jwtFromRequest = passportJwt.ExtractJwt.fromAuthHeaderAsBearerToken();
+  console.log('passportJwt.ExtractJwt.fromAuthHeaderAsBearerToken() ', opts.jwtFromRequest);
+  const userId = findUserIdFromJwtToken(
+    passportJwt.ExtractJwt.fromAuthHeaderAsBearerToken()
+  );
+  // SECRET_KEY,
+  res.json({ userId });
 });
 
 /**
@@ -76,7 +97,7 @@ router.post('/auth-token-refresh', async (req, res) => {
       },
     });
     // eslint-disable-next-line no-empty
-  } catch (e) {}
+  } catch (e) { }
 
   if (!user) {
     res.status(401).json({ key: 'error.token-expired' });
@@ -89,12 +110,12 @@ router.post('/auth-token-refresh', async (req, res) => {
 
 /**
  * @typedef {object} ForgotPasswordData
- * @property {string} email
+ * @property {string} username
  */
 
 /**
  * POST /api/forgot-password
- * @summary Send forgot password email
+ * @summary Send forgot password username
  * @tags Auth
  * @param {ForgotPasswordData} request.body.required - User data
  * @return {SentResponseData} 200
@@ -104,21 +125,21 @@ router.post('/forgot-password', async (req, res) => {
   try {
     user = await User.findOne({
       where: {
-        email: req.body.email,
+        username: req.body.username,
       },
     });
     // eslint-disable-next-line no-empty
-  } catch (e) {}
+  } catch (e) { }
 
   if (!user) {
-    res.status(404).json({ key: 'error.email-was-not-registered' });
+    res.status(404).json({ key: 'error.username-was-not-registered' });
     return;
   }
 
   const token = await createAndSaveResetPasswordToken(user);
   await mailgun.messages.create(MAILGUN_DOMAIN, {
     from: EMAIL_FROM,
-    to: user.email,
+    to: user.username,
     subject: 'Reset password for app-name',
     text: `Follow the link to reset your password: ${FRONT_APP_URL}/reset-password?token=${token}`,
   });
@@ -133,7 +154,7 @@ router.post('/forgot-password', async (req, res) => {
 
 /**
  * POST /api/reset-password
- * @summary Send reset password email
+ * @summary Send reset password username
  * @tags Auth
  * @param {ResetPasswordData} request.body.required - Reset token
  * @return {SentResponseData} 200
@@ -162,7 +183,7 @@ router.post('/reset-password', async (req, res) => {
 
   await mailgun.messages.create(MAILGUN_DOMAIN, {
     from: EMAIL_FROM,
-    to: user.email,
+    to: user.username,
     subject: 'Your new password for app-name',
     text: `Your new password is: ${password}\nUse it for login ${FRONT_APP_URL}/login`,
   });

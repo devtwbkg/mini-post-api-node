@@ -1,37 +1,38 @@
+/** @type {import('sequelize-cli').Migration} */
 module.exports = {
-  up: (queryInterface, DataTypes) => {
+  up: (queryInterface, Sequelize) => {
     return queryInterface.createTable('CartProducts', {
       id: {
-        type: DataTypes.STRING,
-        defaultValue: DataTypes.literal('uuid_generate_v1()'),
         allowNull: false,
+        autoIncrement: true,
         primaryKey: true,
+        type: Sequelize.INTEGER,
       },
       cartId: {
-        type: DataTypes.STRING,
+        type: Sequelize.STRING,
       },
       productId: {
-        type: DataTypes.STRING,
+        type: Sequelize.STRING,
       },
       qty: {
-        type: DataTypes.INTEGER,
+        type: Sequelize.INTEGER,
       },
       retailPrice: {
-        type: DataTypes.FLOAT,
+        type: Sequelize.FLOAT,
       },
       costPrice: {
-        type: DataTypes.FLOAT,
+        type: Sequelize.FLOAT,
       },
       discount: {
-        type: DataTypes.FLOAT,
+        type: Sequelize.FLOAT,
       },
       createdAt: {
         allowNull: false,
-        type: DataTypes.DATE,
+        type: Sequelize.DATE,
       },
       updatedAt: {
         allowNull: false,
-        type: DataTypes.DATE,
+        type: Sequelize.DATE,
       },
     });
   },

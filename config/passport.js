@@ -9,8 +9,7 @@ module.exports = function (app) {
     'Bearer',
     new passportJwt.Strategy(
       {
-        jwtFromRequest:
-          passportJwt.ExtractJwt.fromAuthHeaderWithScheme('Bearer'),
+        jwtFromRequest: passportJwt.ExtractJwt.fromAuthHeaderAsBearerToken(),
         secretOrKey: SECRET_KEY,
         session: false,
       },

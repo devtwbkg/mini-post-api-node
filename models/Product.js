@@ -8,11 +8,12 @@ module.exports = (sequelize, DataTypes) => {
    * @property {integer} qty
    * @property {number} costPrice
    * @property {number} salePrice
-   * @property {string} imageId
-   * @property {string} categoryId
-   * @property {string} zoneId
-   * @property {string} unitId
-   * @property {string} expiredDate
+   * @property {number} imageId
+   * @property {number} categoryId
+   * @property {number} zoneId
+   * @property {number} unitId
+   * @property {Date} expiredDate
+   * @property {boolean} isActive
    * @property {string} createdAt Date ISO format
    * @property {string} updatedAt Date ISO format
    */
@@ -20,10 +21,10 @@ module.exports = (sequelize, DataTypes) => {
     'Product',
     {
       id: {
-        type: DataTypes.STRING,
-        defaultValue: DataTypes.UUIDV1,
         allowNull: false,
+        autoIncrement: true,
         primaryKey: true,
+        type: DataTypes.INTEGER,
       },
       code: {
         type: DataTypes.STRING,
@@ -51,20 +52,58 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: false,
       },
       imageId: {
-        type: DataTypes.STRING,
+        type: DataTypes.INTEGER,
+        get() {
+          const value = this.getDataValue('imageId');
+          return value ? parseInt(value) : null;
+        },
+        set(value) {
+          this.setDataValue('imageId', value ? parseInt(value) : null);
+        }
       },
       categoryId: {
-        type: DataTypes.STRING,
+        type: DataTypes.INTEGER,
+        get() {
+          const value = this.getDataValue('categoryId');
+          return value ? parseInt(value) : null;
+        },
+        set(value) {
+          this.setDataValue('categoryId', value ? parseInt(value) : null);
+        }
       },
       zoneId: {
-        type: DataTypes.STRING,
+        type: DataTypes.INTEGER,
+        get() {
+          const value = this.getDataValue('zoneId');
+          return value ? parseInt(value) : null;
+        },
+        set(value) {
+          this.setDataValue('zoneId', value ? parseInt(value) : null);
+        }
       },
       unitId: {
-        type: DataTypes.STRING,
+        type: DataTypes.INTEGER,
         allowNull: false,
+        get() {
+          const value = this.getDataValue('unitId');
+          return value ? parseInt(value) : null;
+        },
+        set(value) {
+          this.setDataValue('unitId', value ? parseInt(value) : null);
+        }
       },
       expiredDate: {
         type: DataTypes.DATE,
+      },
+      canExpire: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: true,
+      },
+      isActive: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: true,
       },
     },
     {}

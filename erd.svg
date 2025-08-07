@@ -19,7 +19,7 @@
 <text text-anchor="start" x="5.5" y="-163" font-family="Times,serif" text-decoration="underline" font-size="10.00" fill="#000000">id</text>
 <text text-anchor="start" x="13.279" y="-163" font-family="Times,serif" font-size="10.00" fill="#000000">: UUID</text>
 <polygon fill="none" stroke="#000000" points=".5,-132 .5,-154 129.5,-154 129.5,-132 .5,-132"/>
-<text text-anchor="start" x="5.5" y="-140" font-family="Times,serif" font-size="10.00" fill="#000000">email: STRING</text>
+<text text-anchor="start" x="5.5" y="-140" font-family="Times,serif" font-size="10.00" fill="#000000">username: STRING</text>
 <polygon fill="none" stroke="#000000" points=".5,-110 .5,-132 129.5,-132 129.5,-110 .5,-110"/>
 <text text-anchor="start" x="5.5" y="-118" font-family="Times,serif" font-size="10.00" fill="#000000">refreshToken: STRING</text>
 <polygon fill="none" stroke="#000000" points=".5,-88 .5,-110 129.5,-110 129.5,-88 .5,-88"/>

@@ -3,6 +3,7 @@ const { pick } = require('lodash');
 const { DEFAULT_PER_PAGE_COUNT } = require('../config/constants');
 const { Images } = require('../models');
 
+const { getPagingData, getPagination } = require('../helpers/pagination');
 
 
 /**
@@ -21,19 +22,26 @@ const { Images } = require('../models');
  * @return {ImagesPaginated} 200 - Images paginated list
  */
 router.get('/', (req, res, next) => {
-  const { pageIndex = 0, perPageCount = DEFAULT_PER_PAGE_COUNT } = req.query;
+  const sort = req.query.sort ?? ['id,asc'];
+  const q = req.query.q ?? '';
 
+ // Refine จะส่ง _page เริ่มจาก 1 → ต้องลบ 1 เพื่อใช้กับ offset
+  const pageIndex = isNaN(Number(req.query._page)) ? 0 : Number(req.query._page) - 1;
+  const perPageCount = isNaN(Number(req.query._limit)) ? DEFAULT_PER_PAGE_COUNT : Number(req.query._limit);
+
+  const { limit, offset } = getPagination(pageIndex, perPageCount);
+  
   Images.findAndCountAll({
-    offset: perPageCount * pageIndex,
-    limit: perPageCount,
+    offset,
+    limit,
   })
-    .then(({ count, rows }) =>
+    .then(({ count, rows }) => {
+      const response = getPagingData(rows, count, pageIndex, limit);
       res.json({
-        totalCount: count,
         pageIndex,
-        data: rows,
-      })
-    )
+        ...response,
+      });
+    })
     .catch(next);
 });
 
@@ -64,7 +72,7 @@ router.post('/', (req, res, next) => {
  * GET /api/images/{id}
  * @summary Get single Images
  * @tags Images
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @return {Images} 200 - Images
  */
 router.get('/:id', (req, res, next) =>
@@ -77,7 +85,7 @@ router.get('/:id', (req, res, next) =>
  * PATCH /api/images/{id}
  * @summary Update single Images
  * @tags Images
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @param {ImagesCreationData} request.body.required
  * @return {Images} 200 - Updated Images
  */
@@ -100,7 +108,7 @@ router.patch('/:id', (req, res, next) =>
  * DELETE /api/images/{id}
  * @summary Delete single Images
  * @tags Images
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @return {integer} 200 - Deleted count
  */
 router.delete('/:id', (req, res, next) =>

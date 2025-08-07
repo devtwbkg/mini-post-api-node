@@ -11,6 +11,7 @@ module.exports = {
       defaults: {
         name: DEFAULT_CUSTOMER_NAME,
         customerCode: DEFAULT_CUSTOMER_CODE,
+        isActive: true,
         // role: ROLES.ADMIN,
       },
     }),

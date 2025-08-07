@@ -1,31 +1,31 @@
 module.exports = {
-  up: (queryInterface, DataTypes) => {
+  up: (queryInterface, Sequelize) => {
     return queryInterface.createTable('BlackLists', {
       id: {
-        type: DataTypes.STRING,
-        defaultValue: DataTypes.literal('uuid_generate_v1()'),
         allowNull: false,
+        autoIncrement: true,
         primaryKey: true,
+        type: Sequelize.INTEGER,
       },
       customerId: {
-        type: DataTypes.STRING,
+        type: Sequelize.STRING,
       },
       dealerId: {
-        type: DataTypes.STRING,
+        type: Sequelize.STRING,
       },
       name: {
-        type: DataTypes.STRING,
+        type: Sequelize.STRING,
       },
       remark: {
-        type: DataTypes.TEXT,
+        type: Sequelize.TEXT,
       },
       createdAt: {
         allowNull: false,
-        type: DataTypes.DATE,
+        type: Sequelize.DATE,
       },
       updatedAt: {
         allowNull: false,
-        type: DataTypes.DATE,
+        type: Sequelize.DATE,
       },
     });
   },

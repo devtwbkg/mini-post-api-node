@@ -1,11 +1,20 @@
 const router = require('express').Router();
 const passport = require('passport');
 const { pick } = require('lodash');
-const { DEFAULT_PER_PAGE_COUNT, BEARER_KEY } = require('../config/constants');
+
+const { Op } = require('sequelize');
+const {
+  DEFAULT_PER_PAGE_COUNT,
+  BEARER_KEY,
+  JWT_BEARER,
+} = require('../config/constants');
 const { Category } = require('../models');
 
-router.all('*', passport.authenticate(BEARER_KEY));
+const { getPagingData, getPagination } = require('../helpers/pagination');
 
+const { convertOrder } = require('../helpers/orderBy');
+
+router.all('*', passport.authenticate(JWT_BEARER));
 
 /**
  * @typedef {object} CategoryPaginated
@@ -24,19 +33,33 @@ router.all('*', passport.authenticate(BEARER_KEY));
  * @return {CategoryPaginated} 200 - Categories paginated list
  */
 router.get('/', (req, res, next) => {
-  const { pageIndex = 0, perPageCount = DEFAULT_PER_PAGE_COUNT } = req.query;
+  const sort = req.query.sort ?? ['id,asc'];
+  const q = req.query.q ?? '';
 
+ // Refine จะส่ง _page เริ่มจาก 1 → ต้องลบ 1 เพื่อใช้กับ offset
+  const pageIndex = isNaN(Number(req.query._page)) ? 0 : Number(req.query._page) - 1;
+  const perPageCount = isNaN(Number(req.query._limit)) ? DEFAULT_PER_PAGE_COUNT : Number(req.query._limit);
+
+  const { limit, offset } = getPagination(pageIndex, perPageCount);
+ 
+  const sortBy = convertOrder(sort);
   Category.findAndCountAll({
-    offset: perPageCount * pageIndex,
-    limit: perPageCount,
+    where: {
+      name: {
+        [Op.like]: `%${q}%`,
+      },
+    },
+    offset,
+    limit,
+    order: sortBy,
   })
-    .then(({ count, rows }) =>
+    .then(({ count, rows }) => {
+      const response = getPagingData(rows, count, pageIndex, limit);
       res.json({
-        totalCount: count,
         pageIndex,
-        data: rows,
-      })
-    )
+        ...response,
+      });
+    })
     .catch(next);
 });
 
@@ -54,20 +77,17 @@ router.get('/', (req, res, next) => {
  * @return {Category} 200 - Created Category
  */
 router.post('/', (req, res, next) => {
-  Category.create(pick(req.body, [
-    'name',
-  ]))
+  Category.create(pick(req.body, ['name', 'isActive']))
     .then((category) => res.json(category))
     .catch(next);
 });
-
 
 /**
  * GET /api/categories/{id}
  * @summary Get single Category
  * @tags Categories
  * @security JWT
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @return {Category} 200 - Category
  */
 router.get('/:id', (req, res, next) =>
@@ -81,20 +101,15 @@ router.get('/:id', (req, res, next) =>
  * @summary Update single Category
  * @tags Categories
  * @security JWT
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @param {CategoryCreationData} request.body.required
  * @return {Category} 200 - Updated Category
  */
 router.patch('/:id', (req, res, next) =>
-  Category.update(
-    pick(req.body, [
-      'name',
-    ]),
-    {
-      where: { id: req.params.id },
-      returning: true,
-    }
-  )
+  Category.update(pick(req.body, ['name', 'isActive']), {
+    where: { id: req.params.id },
+    returning: true,
+  })
     .then(([count, [category]]) => res.json(category))
     .catch(next)
 );
@@ -104,7 +119,7 @@ router.patch('/:id', (req, res, next) =>
  * @summary Delete single Category
  * @tags Categories
  * @security JWT
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @return {integer} 200 - Deleted count
  */
 router.delete('/:id', (req, res, next) =>

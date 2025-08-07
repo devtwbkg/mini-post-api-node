@@ -3,9 +3,9 @@ const Cart = require('./Cart');
 module.exports = (sequelize, DataTypes) => {
   /**
    * @typedef {object} CartProduct
-   * @property {string} id
-   * @property {string} cartId
-   * @property {string} productId
+   * @property {number} id
+   * @property {number} cartId
+   * @property {number} productId
    * @property {integer} qty
    * @property {number} retailPrice
    * @property {number} costPrice
@@ -17,20 +17,20 @@ module.exports = (sequelize, DataTypes) => {
     'CartProduct',
     {
       id: {
-        type: DataTypes.STRING,
-        defaultValue: DataTypes.UUIDV1,
         allowNull: false,
+        autoIncrement: true,
         primaryKey: true,
+        type: DataTypes.INTEGER,
       },
       cartId: {
-        type: DataTypes.UUIDV1,
+        type: DataTypes.INTEGER,
         references: {
           model: Cart, // 'Actors' would also work
           key: 'id',
         },
       },
       productId: {
-        type: DataTypes.UUIDV1,
+        type: DataTypes.INTEGER,
       },
       qty: {
         type: DataTypes.INTEGER,

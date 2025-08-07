@@ -1,7 +1,7 @@
 module.exports = (sequelize, DataTypes) => {
   /**
    * @typedef {object} Images
-   * @property {string} id
+   * @property {number} id
    * @property {string} name
    * @property {string} ownerId
    * @property {string} createdAt Date ISO format
@@ -11,16 +11,16 @@ module.exports = (sequelize, DataTypes) => {
     'Images',
     {
       id: {
-        type: DataTypes.STRING,
-        defaultValue: DataTypes.UUIDV1,
         allowNull: false,
+        autoIncrement: true,
         primaryKey: true,
+        type: DataTypes.INTEGER,
       },
       name: {
         type: DataTypes.STRING,
       },
       ownerId: {
-        type: DataTypes.STRING,
+        type: DataTypes.INTEGER,
       },
     },
     {}

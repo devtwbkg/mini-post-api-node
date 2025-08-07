@@ -1,50 +1,58 @@
+/** @type {import('sequelize-cli').Migration} */
 module.exports = {
-  up: (queryInterface, DataTypes) => {
-    return queryInterface
+  async up(queryInterface, Sequelize) {
+    await queryInterface
       .createTable('Users', {
         id: {
-          type: DataTypes.STRING,
-          defaultValue: DataTypes.literal('uuid_generate_v1()'),
+          type: Sequelize.STRING,
+          defaultValue: Sequelize.literal('uuid_generate_v1()'),
           allowNull: false,
+          autoIncrement: true,
           primaryKey: true,
+          Sequelize: Sequelize.STRING,
         },
-        email: {
-          type: DataTypes.STRING(50),
+        username: {
+          type: Sequelize.STRING(50),
         },
         refreshToken: {
-          type: DataTypes.STRING,
+          type: Sequelize.STRING,
         },
         encryptionHash: {
-          type: DataTypes.STRING,
+          type: Sequelize.STRING,
         },
         encryptedPassword: {
-          type: DataTypes.STRING,
+          type: Sequelize.STRING,
         },
         resetPasswordToken: {
-          type: DataTypes.STRING,
+          type: Sequelize.STRING,
+        },
+        isActive: {
+          type: Sequelize.BOOLEAN,
+          allowNull: false,
+          defaultValue: true,
         },
         createdAt: {
           allowNull: false,
-          type: DataTypes.DATE,
+          type: Sequelize.DATE,
         },
         updatedAt: {
           allowNull: false,
-          type: DataTypes.DATE,
+          type: Sequelize.DATE,
         },
       })
       .then(() =>
         queryInterface.addIndex(
           'Users',
-          [DataTypes.fn('lower', DataTypes.col('email'))],
+          [Sequelize.fn('lower', Sequelize.col('username'))],
           {
             unique: true,
           }
         )
       );
   },
-  down: (queryInterface, DataTypes) => {
+  async down(queryInterface, Sequelize) {
     return queryInterface
-      .removeIndex('Users', [DataTypes.fn('lower', DataTypes.col('email'))], {
+      .removeIndex('Users', [Sequelize.fn('lower', Sequelize.col('username'))], {
         unique: true,
       })
       .then(() => queryInterface.dropTable('Users'));

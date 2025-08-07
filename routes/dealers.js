@@ -1,11 +1,15 @@
 const router = require('express').Router();
 const passport = require('passport');
 const { pick } = require('lodash');
-const { DEFAULT_PER_PAGE_COUNT, BEARER_KEY } = require('../config/constants');
+const {
+  DEFAULT_PER_PAGE_COUNT,
+  BEARER_KEY,
+  JWT_BEARER,
+} = require('../config/constants');
 const { Dealer } = require('../models');
+const { getPagingData, getPagination } = require('../helpers/pagination');
 
-router.all('*', passport.authenticate(BEARER_KEY));
-
+router.all('*', passport.authenticate(JWT_BEARER));
 
 /**
  * @typedef {object} DealerPaginated
@@ -24,19 +28,26 @@ router.all('*', passport.authenticate(BEARER_KEY));
  * @return {DealerPaginated} 200 - Dealers paginated list
  */
 router.get('/', (req, res, next) => {
-  const { pageIndex = 0, perPageCount = DEFAULT_PER_PAGE_COUNT } = req.query;
+  const sort = req.query.sort ?? ['id,asc'];
+  const q = req.query.q ?? '';
 
+ // Refine จะส่ง _page เริ่มจาก 1 → ต้องลบ 1 เพื่อใช้กับ offset
+  const pageIndex = isNaN(Number(req.query._page)) ? 0 : Number(req.query._page) - 1;
+  const perPageCount = isNaN(Number(req.query._limit)) ? DEFAULT_PER_PAGE_COUNT : Number(req.query._limit);
+
+  const { limit, offset } = getPagination(pageIndex, perPageCount);
+  
   Dealer.findAndCountAll({
-    offset: perPageCount * pageIndex,
-    limit: perPageCount,
+    offset,
+    limit,
   })
-    .then(({ count, rows }) =>
+    .then(({ count, rows }) => {
+      const response = getPagingData(rows, count, pageIndex, limit);
       res.json({
-        totalCount: count,
         pageIndex,
-        data: rows,
-      })
-    )
+        ...response,
+      });
+    })
     .catch(next);
 });
 
@@ -57,23 +68,19 @@ router.get('/', (req, res, next) => {
  * @return {Dealer} 200 - Created Dealer
  */
 router.post('/', (req, res, next) => {
-  Dealer.create(pick(req.body, [
-    'name',
-    'contact',
-    'phoneNumber',
-    'address',
-  ]))
+  Dealer.create(
+    pick(req.body, ['name', 'contact', 'phoneNumber', 'address', 'isActive'])
+  )
     .then((dealer) => res.json(dealer))
     .catch(next);
 });
-
 
 /**
  * GET /api/dealers/{id}
  * @summary Get single Dealer
  * @tags Dealers
  * @security JWT
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @return {Dealer} 200 - Dealer
  */
 router.get('/:id', (req, res, next) =>
@@ -87,18 +94,13 @@ router.get('/:id', (req, res, next) =>
  * @summary Update single Dealer
  * @tags Dealers
  * @security JWT
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @param {DealerCreationData} request.body.required
  * @return {Dealer} 200 - Updated Dealer
  */
 router.patch('/:id', (req, res, next) =>
   Dealer.update(
-    pick(req.body, [
-      'name',
-      'contact',
-      'phoneNumber',
-      'address',
-    ]),
+    pick(req.body, ['name', 'contact', 'phoneNumber', 'address', 'isActive']),
     {
       where: { id: req.params.id },
       returning: true,
@@ -113,7 +115,7 @@ router.patch('/:id', (req, res, next) =>
  * @summary Delete single Dealer
  * @tags Dealers
  * @security JWT
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @return {integer} 200 - Deleted count
  */
 router.delete('/:id', (req, res, next) =>

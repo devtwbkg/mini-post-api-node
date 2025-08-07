@@ -1,31 +1,36 @@
 module.exports = {
-  up: (queryInterface, DataTypes) => {
+  up: (queryInterface, Sequelize) => {
     return queryInterface.createTable('Dealers', {
       id: {
-        type: DataTypes.STRING,
-        defaultValue: DataTypes.literal('uuid_generate_v1()'),
         allowNull: false,
+        autoIncrement: true,
         primaryKey: true,
+        type: Sequelize.INTEGER,
       },
       name: {
-        type: DataTypes.STRING,
+        type: Sequelize.STRING,
       },
       contact: {
-        type: DataTypes.STRING,
+        type: Sequelize.STRING,
       },
       phoneNumber: {
-        type: DataTypes.STRING(10),
+        type: Sequelize.STRING(10),
       },
       address: {
-        type: DataTypes.STRING,
+        type: Sequelize.STRING,
+      },
+      isActive: {
+        type: Sequelize.BOOLEAN,
+        allowNull: false,
+        efaultValue: true,
       },
       createdAt: {
         allowNull: false,
-        type: DataTypes.DATE,
+        type: Sequelize.DATE,
       },
       updatedAt: {
         allowNull: false,
-        type: DataTypes.DATE,
+        type: Sequelize.DATE,
       },
     });
   },

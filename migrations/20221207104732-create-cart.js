@@ -1,55 +1,61 @@
 module.exports = {
-  up: (queryInterface, DataTypes) => {
+  up: (queryInterface, Sequelize) => {
     return queryInterface.createTable('Carts', {
       id: {
-        type: DataTypes.STRING,
-        defaultValue: DataTypes.literal('uuid_generate_v1()'),
         allowNull: false,
+        autoIncrement: true,
         primaryKey: true,
+        type: Sequelize.INTEGER,
+      },
+      billCode: {
+        type: Sequelize.STRING,
       },
       cartStatus: {
-        type: DataTypes.STRING,
+        type: Sequelize.STRING,
       },
-      errorMessage: {
-        type: DataTypes.STRING,
+      paymentMethod: {
+        type: Sequelize.STRING,
       },
       total: {
-        type: DataTypes.FLOAT,
+        type: Sequelize.FLOAT,
       },
       vat: {
-        type: DataTypes.FLOAT,
+        type: Sequelize.FLOAT,
       },
       discount: {
-        type: DataTypes.FLOAT,
+        type: Sequelize.FLOAT,
       },
       qty: {
-        type: DataTypes.INTEGER,
+        type: Sequelize.INTEGER,
       },
       promoCode: {
-        type: DataTypes.STRING,
+        type: Sequelize.STRING,
       },
       promoCodeAmount: {
-        type: DataTypes.FLOAT,
+        type: Sequelize.FLOAT,
       },
       promoCodeMessage: {
-        type: DataTypes.STRING,
+        type: Sequelize.STRING,
       },
       redeemPoint: {
-        type: DataTypes.INTEGER,
+        type: Sequelize.INTEGER,
       },
       redeemPointAmount: {
-        type: DataTypes.FLOAT,
+        type: Sequelize.FLOAT,
+      },
+      change: {
+        type: Sequelize.FLOAT,
       },
       customerId: {
-        type: DataTypes.STRING,
+        type: Sequelize.INTEGER,
       },
       createdAt: {
         allowNull: false,
-        type: DataTypes.DATE,
+        type: Sequelize.DATE,
       },
       updatedAt: {
         allowNull: false,
-        type: DataTypes.DATE,
+        type: Sequelize.DATE,
       },
     });
   },

@@ -5,6 +5,7 @@ const { Op } = require('sequelize');
 const { DEFAULT_PER_PAGE_COUNT, JWT_BEARER } = require('../config/constants');
 const { CartProduct, Product, Cart } = require('../models');
 const { sequelize } = require('../config/db');
+const { getPagingData, getPagination } = require('../helpers/pagination');
 
 router.all('*', passport.authenticate(JWT_BEARER));
 
@@ -25,19 +26,26 @@ router.all('*', passport.authenticate(JWT_BEARER));
  * @return {CartProductPaginated} 200 - CartProducts paginated list
  */
 router.get('/', (req, res, next) => {
-  const { pageIndex = 0, perPageCount = DEFAULT_PER_PAGE_COUNT } = req.query;
+  const sort = req.query.sort ?? ['id,asc'];
+  const q = req.query.q ?? '';
 
+ // Refine จะส่ง _page เริ่มจาก 1 → ต้องลบ 1 เพื่อใช้กับ offset
+  const pageIndex = isNaN(Number(req.query._page)) ? 0 : Number(req.query._page) - 1;
+  const perPageCount = isNaN(Number(req.query._limit)) ? DEFAULT_PER_PAGE_COUNT : Number(req.query._limit);
+
+  const { limit, offset } = getPagination(pageIndex, perPageCount);
+  
   CartProduct.findAndCountAll({
-    offset: perPageCount * pageIndex,
-    limit: perPageCount,
+    offset,
+    limit,
   })
-    .then(({ count, rows }) =>
+    .then(({ count, rows }) => {
+      const response = getPagingData(rows, count, pageIndex, limit);
       res.json({
-        totalCount: count,
         pageIndex,
-        data: rows,
-      })
-    )
+        ...response,
+      });
+    })
     .catch(next);
 });
 
@@ -62,74 +70,85 @@ router.get('/', (req, res, next) => {
 router.post('/', async (req, res, next) => {
   const transaction = await sequelize.transaction();
   try {
-    const product = await Product.findByPk(req.body.productId);
-    if (product === null || product === undefined) {
-      throw new Error('product not found.');
-    }
+    const { productId, cartId, qty, fullCart } = req.body;
 
-    if (product.qty == 0) throw new Error('product out of stock.');
-
-    if (product.qty - req.body.qty < 0) {
-      throw new Error(
-        `product in stock ${product.qty} less than ${req.body.qty}`
-      );
-    }
-
-    let cart = await Cart.findByPk(req.body.cartId);
-    if (cart === null || cart === undefined) {
-      throw new Error('cart not found.');
-    }
-
-    const productCart = await CartProduct.findOne({
-      where: {
-        [Op.and]: [
-          { cartId: req.body.cartId },
-          { productId: req.body.productId },
-        ],
-      },
+    const product = await Product.findByPk(productId, {
+      lock: transaction.LOCK.UPDATE, // 🔒 ป้องกัน race condition
+      transaction,
     });
-    let pickUpData = {};
-    if (productCart !== null && productCart !== undefined) {
-      productCart.qty += req.body.qty;
-      productCart.retailPrice = req.body.retailPrice;
-      productCart.costPrice = req.body.costPrice;
-      productCart.discount = req.body.discount;
-      pickUpData = product;
-    } else {
-      pickUpData = req.body;
-    }
-    const productCartUpdate = await CartProduct.create(
-      pick(pickUpData, [
-        'cartId',
-        'productId',
-        'qty',
-        'retailPrice',
-        'costPrice',
-        'discount',
-      ]),
-      transaction
-    );
+    if (!product)
+      return res.status(404).json({ message: 'product not found.' });
+    if (product.qty < qty)
+      return res.status(400).json({ message: `stock ${product.qty} < ${qty}` });
 
-    if (productCartUpdate === null || productCartUpdate === undefined) {
-      throw new Error('can not add product to cart.');
+    const cart = await Cart.findByPk(cartId);
+    if (!cart) return res.status(404).json({ message: 'cart not found.' });
+
+    let productCart = await CartProduct.findOne({
+      where: { cartId, productId },
+      transaction,
+    });
+
+    if (productCart) {
+      productCart.qty += qty;
+      productCart.retailPrice = product.retailPrice;
+      productCart.costPrice = product.costPrice;
+      productCart.discount = product.discount;
+      await productCart.save({ transaction });
+    } else {
+      productCart = await CartProduct.create(
+        {
+          cartId,
+          productId,
+          qty,
+          retailPrice: product.retailPrice,
+          costPrice: product.costPrice,
+          discount: product.discount,
+        },
+        { transaction }
+      );
     }
 
     await transaction.commit();
 
-    cart = await Cart.findByPk(req.body.cartId, {
-      include: [
-        {
-          model: CartProduct,
-          as: 'cartItems',
-          include: { model: Product, as: 'product' },
-        },
-      ],
+    if (fullCart) {
+      const updatedCart = await Cart.findByPk(cartId, {
+        include: [
+          {
+            model: CartProduct,
+            as: 'cartItems',
+            include: { model: Product, as: 'product' },
+          },
+        ],
+      });
+      return res.json(updatedCart);
+    }
+
+    const updatedProductCart = await CartProduct.findByPk(productCart.id, {
+      include: { model: Product, as: 'product' },
     });
-    return res.json(cart);
+    return res.json(updatedProductCart);
   } catch (err) {
     await transaction.rollback();
-    throw new Error(err);
+    next(err);
   }
+});
+
+/**
+ * GET /api/cart-products/cart/{cartId}
+ * @summary Get single CartProduct
+ * @tags CartProducts
+ * @security JWT
+ * @param {integer} id.path.required
+ * @return {CartProduct[]} 200 - CartProduct
+ */
+router.get('/cart/:id', (req, res, next) => {
+  CartProduct.findAll({
+    where: { cartId: req.params.id },
+    include: [{ model: Product, as: 'product' }], // ถ้าต้องการ join ข้อมูลสินค้า
+  })
+    .then((cartProducts) => res.json(cartProducts))
+    .catch(next);
 });
 
 /**
@@ -137,7 +156,7 @@ router.post('/', async (req, res, next) => {
  * @summary Get single CartProduct
  * @tags CartProducts
  * @security JWT
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @return {CartProduct} 200 - CartProduct
  */
 router.get('/:id', (req, res, next) =>
@@ -151,43 +170,79 @@ router.get('/:id', (req, res, next) =>
  * @summary Update single CartProduct
  * @tags CartProducts
  * @security JWT
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @param {CartProductCreationData} request.body.required
  * @return {CartProduct} 200 - Updated CartProduct
  */
-router.patch('/:id', (req, res, next) =>
-  CartProduct.update(
-    pick(req.body, [
-      'cartId',
-      'productId',
-      'qty',
-      'retailPrice',
-      'costPrice',
-      'discount',
-    ]),
-    {
-      where: { id: req.params.id },
-      returning: true,
-    }
-  )
-    .then(([count, [cartProduct]]) => res.json(cartProduct))
-    .catch(next)
-);
+router.patch('/:id', async (req, res, next) => {
+  try {
+    const [count, [updated]] = await CartProduct.update(
+      pick(req.body, ['qty']),
+      { where: { id: req.params.id }, returning: true }
+    );
+    if (!updated) return res.status(404).json({ message: 'not found' });
+
+    const updatedItem = await CartProduct.findByPk(updated.id, {
+      include: { model: Product, as: 'product' },
+    });
+
+    res.json(updatedItem);
+  } catch (err) {
+    next(err);
+  }
+});
 
 /**
  * DELETE /api/cart-products/{id}
  * @summary Delete single CartProduct
  * @tags CartProducts
  * @security JWT
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @return {integer} 200 - Deleted count
  */
-router.delete('/:id', (req, res, next) =>
-  CartProduct.destroy({
-    where: { id: req.params.id },
-  })
-    .then((count) => res.json(count))
-    .catch(next)
-);
+router.delete('/:id', async (req, res, next) => {
+  try {
+    const deletedCount = await CartProduct.destroy({
+      where: { id: req.params.id },
+    });
+    if (!deletedCount) return res.status(404).json({ message: 'not found' });
+
+    res.json({ id: req.params.id, success: true });
+  } catch (err) {
+    next(err);
+  }
+});
+/**
+ * DELETE /api/cart-products/{cartId}/clear
+ * @summary Delete single CartProduct
+ * @tags CartProducts
+ * @security JWT
+ * @param {integer} id.path.required
+ * @return {integer} 200 - Deleted count
+ */
+router.delete('/:id/clear', async (req, res, next) => {
+  try {
+    const deletedCount = await CartProduct.destroy({
+      where: { cartId: req.params.id },
+    });
+
+    if (!deletedCount) {
+      return res
+        .status(404)
+        .json({ message: 'Cart not found or already empty' });
+    }
+
+    // ✅ Response format ที่ Refine คาดหวัง
+    res.json({
+      data: {
+        id: req.params.id,
+        deletedCount,
+        message: 'Cart cleared successfully',
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
 
 module.exports = router;

@@ -47,7 +47,7 @@ You can use generators to speed-up development.
 #### Scaffold generation
 Most efficient. Will create model, migration, routes and swagger annotations.
 ```bash
-yarn scaffold User "name:string email:string(50)"
+yarn scaffold User "name:string username:string(50)"
 yarn scaffold User "names:array(string)"
 yarn scaffold User "names:[string]"
 ```
@@ -56,7 +56,7 @@ Edit `./_templates/*.js.ejs` files in case you will need to make changes in the 
 
 #### Model generation
 ```bash
-yarn model User --attributes name:string,email:string
+yarn model User --attributes name:string,username:string
 ```
 
 #### Migration generation

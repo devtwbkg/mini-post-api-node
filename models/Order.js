@@ -1,7 +1,7 @@
 module.exports = (sequelize, DataTypes) => {
   /**
    * @typedef {object} Order
-   * @property {string} id
+   * @property {number} id
    * @property {string} customerId
    * @property {string} orderStatus
    * @property {string} paymentMethod
@@ -15,13 +15,13 @@ module.exports = (sequelize, DataTypes) => {
     'Order',
     {
       id: {
-        type: DataTypes.STRING,
-        defaultValue: DataTypes.UUIDV1,
         allowNull: false,
+        autoIncrement: true,
         primaryKey: true,
+        type: DataTypes.INTEGER,
       },
       customerId: {
-        type: DataTypes.STRING,
+        type: DataTypes.INTEGER,
       },
       orderStatus: {
         type: DataTypes.STRING,
@@ -41,7 +41,7 @@ module.exports = (sequelize, DataTypes) => {
     },
     {}
   );
-  Order.associate = function() {
+  Order.associate = function () {
     // associations can be defined here
   };
 

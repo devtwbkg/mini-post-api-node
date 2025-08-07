@@ -1,11 +1,17 @@
 const router = require('express').Router();
 const passport = require('passport');
 const { pick } = require('lodash');
-const { DEFAULT_PER_PAGE_COUNT, BEARER_KEY } = require('../config/constants');
+const {
+  DEFAULT_PER_PAGE_COUNT,
+  BEARER_KEY,
+  JWT_BEARER,
+} = require('../config/constants');
 const { sequelize } = require('../config/db');
 const { ProductLog, Product } = require('../models');
 
-router.all('*', passport.authenticate(BEARER_KEY));
+const { getPagingData, getPagination } = require('../helpers/pagination');
+
+router.all('*', passport.authenticate(JWT_BEARER));
 
 /**
  * @typedef {object} ProductLogPaginated
@@ -24,19 +30,26 @@ router.all('*', passport.authenticate(BEARER_KEY));
  * @return {ProductLogPaginated} 200 - ProductLogs paginated list
  */
 router.get('/', (req, res, next) => {
-  const { pageIndex = 0, perPageCount = DEFAULT_PER_PAGE_COUNT } = req.query;
+  const sort = req.query.sort ?? ['id,asc'];
+  const q = req.query.q ?? '';
 
+ // Refine จะส่ง _page เริ่มจาก 1 → ต้องลบ 1 เพื่อใช้กับ offset
+  const pageIndex = isNaN(Number(req.query._page)) ? 0 : Number(req.query._page) - 1;
+  const perPageCount = isNaN(Number(req.query._limit)) ? DEFAULT_PER_PAGE_COUNT : Number(req.query._limit);
+
+  const { limit, offset } = getPagination(pageIndex, perPageCount);
+  
   ProductLog.findAndCountAll({
-    offset: perPageCount * pageIndex,
-    limit: perPageCount,
+    offset,
+    limit,
   })
-    .then(({ count, rows }) =>
+    .then(({ count, rows }) => {
+      const response = getPagingData(rows, count, pageIndex, limit);
       res.json({
-        totalCount: count,
         pageIndex,
-        data: rows,
-      })
-    )
+        ...response,
+      });
+    })
     .catch(next);
 });
 
@@ -119,7 +132,7 @@ router.post('/', async (req, res, next) => {
  * @summary Get single ProductLog
  * @tags ProductLogs
  * @security JWT
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @return {ProductLog} 200 - ProductLog
  */
 router.get('/:id', (req, res, next) =>
@@ -133,7 +146,7 @@ router.get('/:id', (req, res, next) =>
  * @summary Update single ProductLog
  * @tags ProductLogs
  * @security JWT
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @param {ProductLogCreationData} request.body.required
  * @return {ProductLog} 200 - Updated ProductLog
  */
@@ -154,7 +167,7 @@ router.patch('/:id', (req, res, next) =>
  * @summary Delete single ProductLog
  * @tags ProductLogs
  * @security JWT
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @return {integer} 200 - Deleted count
  */
 router.delete('/:id', (req, res, next) =>

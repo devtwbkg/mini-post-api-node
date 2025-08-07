@@ -4,7 +4,7 @@ const { pick } = require('lodash');
 const { DEFAULT_PER_PAGE_COUNT,BEARER_KEY } = require('../config/constants');
 const { <%= modelName.camelCase %> } = require('../models');
 <% if (isSecure) { %>
-router.all('*', passport.authenticate(BEARER_KEY));<% } %>
+router.all('*', passport.authenticate(JWT_BEARER));<% } %>
 
 
 /**
@@ -24,7 +24,15 @@ router.all('*', passport.authenticate(BEARER_KEY));<% } %>
  * @return {<%= modelName.camelCase %>Paginated} 200 - <%= pluralModelName.camelCase %> paginated list
  */
 router.get('/', (req, res, next) => {
-  const { pageIndex = 0, perPageCount = DEFAULT_PER_PAGE_COUNT } = req.query;
+    const sort = req.query.sort ?? ['id,asc'];
+    const q = req.query.q ?? '';
+
+    const pageIndex = isNaN(Number(req.query._page)) ? 0 : Number(req.query._page) - 1;
+    const perPageCount = isNaN(Number(req.query._limit)) ? DEFAULT_PER_PAGE_COUNT : Number(req.query._limit);
+
+    const { limit, offset } = getPagination(pageIndex, perPageCount);
+
+    const sortBy = convertOrder(sort);
 
   <%= modelName.camelCase %>.findAndCountAll({
     offset: perPageCount * pageIndex,
@@ -67,7 +75,7 @@ router.post('/', (req, res, next) => {
  * @summary Get single <%= modelName.camelCase %>
  * @tags <%= pluralModelName.camelCase %><% if (isSecure) { %>
  * @security JWT<% } %>
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @return {<%= modelName.camelCase %>} 200 - <%= modelName.camelCase %>
  */
 router.get('/:id', (req, res, next) =>
@@ -81,7 +89,7 @@ router.get('/:id', (req, res, next) =>
  * @summary Update single <%= modelName.camelCase %>
  * @tags <%= pluralModelName.camelCase %><% if (isSecure) { %>
  * @security JWT<% } %>
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @param {<%= modelName.camelCase %>CreationData} request.body.required
  * @return {<%= modelName.camelCase %>} 200 - Updated <%= modelName.camelCase %>
  */
@@ -104,7 +112,7 @@ router.patch('/:id', (req, res, next) =>
  * @summary Delete single <%= modelName.camelCase %>
  * @tags <%= pluralModelName.camelCase %><% if (isSecure) { %>
  * @security JWT<% } %>
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @return {integer} 200 - Deleted count
  */
 router.delete('/:id', (req, res, next) =>

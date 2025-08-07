@@ -15,12 +15,14 @@ const units = require('./units');
 const zones = require('./zones');
 const saleType = require('./saleTypes');
 const cartType = require('./cartTypes');
+const orders = require('./orders');
 // const admin = require('./admin');
 
 router.all('*', unhandledRejectionHandler);
 router.use('/', auth);
 router.use('/users', users);
 router.use('/carts', carts);
+router.use('/orders', orders);
 router.use('/categories', categories);
 router.use('/black-lists', blackLists);
 router.use('/product-logs', productLogs);

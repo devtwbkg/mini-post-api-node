@@ -1,8 +1,10 @@
 const router = require('express').Router();
 const passport = require('passport');
 const { pick } = require('lodash');
-const { DEFAULT_PER_PAGE_COUNT, BEARER_KEY } = require('../config/constants');
+const { Op } = require('sequelize');
+const { DEFAULT_PER_PAGE_COUNT, JWT_BEARER } = require('../config/constants');
 const { sequelize } = require('../config/db');
+const { convertOrder } = require('../helpers/orderBy');
 const {
   Product,
   Unit,
@@ -11,8 +13,9 @@ const {
   Zone,
   ProductLog,
 } = require('../models');
+const { getPagingData, getPagination } = require('../helpers/pagination');
 
-router.all('*', passport.authenticate(BEARER_KEY));
+router.all('*', passport.authenticate(JWT_BEARER));
 
 /**
  * @typedef {object} ProductPaginated
@@ -31,8 +34,18 @@ router.all('*', passport.authenticate(BEARER_KEY));
  * @return {ProductPaginated} 200 - Products paginated list
  */
 router.get('/', (req, res, next) => {
-  const { pageIndex = 0, perPageCount = DEFAULT_PER_PAGE_COUNT } = req.query;
+  const sort = req.query.sort ?? ['id,asc'];
+  const q = req.query.q ?? '';
+  const categoryId = req.query.categoryId ?? 0;
 
+ // Refine จะส่ง _page เริ่มจาก 1 → ต้องลบ 1 เพื่อใช้กับ offset
+  const pageIndex = isNaN(Number(req.query._page)) ? 0 : Number(req.query._page) - 1;
+  const perPageCount = isNaN(Number(req.query._limit)) ? DEFAULT_PER_PAGE_COUNT : Number(req.query._limit);
+
+  const { limit, offset } = getPagination(pageIndex, perPageCount);
+  
+
+  const sortBy = convertOrder(sort);
   Product.findAndCountAll({
     include: [
       { model: Images, as: 'images', through: { attributes: [] } },
@@ -40,16 +53,23 @@ router.get('/', (req, res, next) => {
       { model: Category, as: 'category' },
       { model: Zone, as: 'zone' },
     ],
-    offset: perPageCount * pageIndex,
-    limit: perPageCount,
+    where: {
+      name: {
+        [Op.like]: `%${q}%`,
+      },
+      ...(categoryId != 0 && { categoryId }),
+    },
+    offset,
+    limit,
+    order: sortBy,
   })
-    .then(({ count, rows }) =>
+    .then(({ count, rows }) => {
+      const response = getPagingData(rows, count, pageIndex, limit);
       res.json({
-        totalCount: count,
         pageIndex,
-        data: rows,
-      })
-    )
+        ...response,
+      });
+    })
     .catch(next);
 });
 
@@ -62,10 +82,10 @@ router.get('/', (req, res, next) => {
  * @property {number} costPrice
  * @property {number} retailPrice
  * @property {number} wholesalePrice
- * @property {string} imageId
- * @property {string} categoryId
- * @property {string} zoneId
- * @property {string} unitId
+ * @property {number} imageId
+ * @property {number} categoryId
+ * @property {number} zoneId
+ * @property {number} unitId
  * @property {string} expiredDate
  */
 
@@ -77,14 +97,20 @@ router.get('/', (req, res, next) => {
  * @param {ProductCreationData} request.body.required - Product data
  * @return {Product} 200 - Created Product
  */
-router.post('/', async (req, res, next) => {
+router.post('/', async (req, res) => {
   const transaction = await sequelize.transaction();
+  console.log('req ', req.body);
+
+  req.body.canExpire = true;
+  if (req.body.expiredDate === null || req.body.expiredDate === undefined) {
+    req.body.canExpire = false;
+  }
   try {
     const unit = await Unit.findByPk(req.body.unitId);
     if (unit === null || unit === undefined) {
       throw new Error('unit id cannot be null.');
     }
-
+    console.log('req ', req.body);
     const product = await Product.create(
       pick(req.body, [
         'code',
@@ -98,6 +124,7 @@ router.post('/', async (req, res, next) => {
         'categoryId',
         'zoneId',
         'unitId',
+        'canExpire',
         'expiredDate',
       ]),
       { transaction }
@@ -137,7 +164,7 @@ router.post('/', async (req, res, next) => {
  * @summary Get single Product
  * @tags Products
  * @security JWT
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @return {Product} 200 - Product
  */
 router.get('/:id', (req, res, next) =>
@@ -151,16 +178,17 @@ router.get('/:id', (req, res, next) =>
  * @summary Update single Product
  * @tags Products
  * @security JWT
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @param {ProductCreationData} request.body.required
  * @return {Product} 200 - Updated Product
  */
-router.patch('/:id', async (req, res, next) => {
+router.patch('/:id', async (req, res) => {
   const transaction = await sequelize.transaction();
   try {
     const product = await Product.update(
       pick(req.body, [
         'name',
+        'code',
         'description',
         'qty',
         'costPrice',
@@ -171,6 +199,7 @@ router.patch('/:id', async (req, res, next) => {
         'zoneId',
         'unitId',
         'expiredDate',
+        'canExpire',
       ]),
       {
         where: { id: req.params.id },
@@ -178,7 +207,7 @@ router.patch('/:id', async (req, res, next) => {
       }
     );
     const log = {
-      productId: product.id,
+      productId: req.params.id,
       costPrice: req.body.costPrice,
       qty: req.body.qty,
       actionType: 'update',
@@ -208,7 +237,7 @@ router.patch('/:id', async (req, res, next) => {
  * @summary Delete single Product
  * @tags Products
  * @security JWT
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @return {integer} 200 - Deleted count
  */
 router.delete('/:id', (req, res, next) =>

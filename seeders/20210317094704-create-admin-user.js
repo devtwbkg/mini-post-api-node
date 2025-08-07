@@ -1,19 +1,20 @@
-const { ADMIN_EMAIL, ADMIN_PASSWORD } = require('../config/constants');
+const { ADMIN_USER, ADMIN_PASSWORD } = require('../config/constants');
 const { User } = require('../models');
 
 module.exports = {
   up: () =>
     User.findOrCreate({
-      where: { email: ADMIN_EMAIL },
+      where: { username: ADMIN_USER },
       defaults: {
-        email: ADMIN_EMAIL,
+        username: ADMIN_USER,
         password: ADMIN_PASSWORD,
+        isActive: true,
         // role: ROLES.ADMIN,
       },
     }),
 
   down: () =>
     User.delete({
-      where: { email: ADMIN_EMAIL },
+      where: { username: ADMIN_USER },
     }),
 };

@@ -1,14 +1,22 @@
 const router = require('express').Router();
 const passport = require('passport');
 const { pick } = require('lodash');
-const { DEFAULT_PER_PAGE_COUNT,BEARER_KEY } = require('../config/constants');
+const { Op } = require('sequelize');
+const {
+  DEFAULT_PER_PAGE_COUNT,
+  BEARER_KEY,
+  JWT_BEARER,
+} = require('../config/constants');
 const { Zone } = require('../models');
 
-router.all('*', passport.authenticate(BEARER_KEY));
+const { getPagingData, getPagination } = require('../helpers/pagination');
+const { convertOrder } = require('../helpers/orderBy');
+
+router.all('*', passport.authenticate(JWT_BEARER));
 
 
 /**
- * @typedef {object} ZonePaginated
+ * @typedef {object} Paginated
  * @property {integer} totalCount
  * @property {integer} pageIndex
  * @property {array<Zone>} data
@@ -21,22 +29,39 @@ router.all('*', passport.authenticate(BEARER_KEY));
  * @security JWT
  * @param {integer} pageIndex.query - eg: 0
  * @param {integer} perPageCount.query - eg: 20
- * @return {ZonePaginated} 200 - Zones paginated list
+ * @return {Paginated} 200 - Zones paginated list
  */
 router.get('/', (req, res, next) => {
-  const { pageIndex = 0, perPageCount = DEFAULT_PER_PAGE_COUNT } = req.query;
+  const sort = req.query.sort ?? ['id,asc'];
+  const q = req.query.q ?? '';
 
+ // Refine จะส่ง _page เริ่มจาก 1 → ต้องลบ 1 เพื่อใช้กับ offset
+  const pageIndex = isNaN(Number(req.query._page)) ? 0 : Number(req.query._page) - 1;
+  const perPageCount = isNaN(Number(req.query._limit)) ? DEFAULT_PER_PAGE_COUNT : Number(req.query._limit);
+
+  const { limit, offset } = getPagination(pageIndex, perPageCount);
+
+  const sortBy = convertOrder(sort);
   Zone.findAndCountAll({
-    offset: perPageCount * pageIndex,
-    limit: perPageCount,
+    where: {
+      name: {
+        [Op.like]: `%${q}%`,
+      },
+      location: {
+        [Op.like]: `%${q}%`,
+      },
+    },
+    offset,
+    limit,
+    order: sortBy,
   })
-    .then(({ count, rows }) =>
+    .then(({ count, rows }) => {
+      const response = getPagingData(rows, count, pageIndex, limit);
       res.json({
-        totalCount: count,
         pageIndex,
-        data: rows,
-      })
-    )
+        ...response,
+      });
+    })
     .catch(next);
 });
 
@@ -55,10 +80,7 @@ router.get('/', (req, res, next) => {
  * @return {Zone} 200 - Created Zone
  */
 router.post('/', (req, res, next) => {
-  Zone.create(pick(req.body, [
-    'name',
-    'location',
-  ]))
+  Zone.create(pick(req.body, ['name', 'location', 'isActive']))
     .then((zone) => res.json(zone))
     .catch(next);
 });
@@ -69,7 +91,7 @@ router.post('/', (req, res, next) => {
  * @summary Get single Zone
  * @tags Zones
  * @security JWT
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @return {Zone} 200 - Zone
  */
 router.get('/:id', (req, res, next) =>
@@ -83,7 +105,7 @@ router.get('/:id', (req, res, next) =>
  * @summary Update single Zone
  * @tags Zones
  * @security JWT
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @param {ZoneCreationData} request.body.required
  * @return {Zone} 200 - Updated Zone
  */
@@ -92,6 +114,7 @@ router.patch('/:id', (req, res, next) =>
     pick(req.body, [
       'name',
       'location',
+      'isActive',
     ]),
     {
       where: { id: req.params.id },
@@ -107,7 +130,7 @@ router.patch('/:id', (req, res, next) =>
  * @summary Delete single Zone
  * @tags Zones
  * @security JWT
- * @param {string} id.path.required
+ * @param {integer} id.path.required
  * @return {integer} 200 - Deleted count
  */
 router.delete('/:id', (req, res, next) =>

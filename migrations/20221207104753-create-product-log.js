@@ -1,31 +1,31 @@
 module.exports = {
-  up: (queryInterface, DataTypes) => {
+  up: (queryInterface, Sequelize) => {
     return queryInterface.createTable('ProductLogs', {
       id: {
-        type: DataTypes.STRING,
-        defaultValue: DataTypes.literal('uuid_generate_v1()'),
         allowNull: false,
+        autoIncrement: true,
         primaryKey: true,
+        type: Sequelize.INTEGER,
       },
       productId: {
-        type: DataTypes.STRING,
+        type: Sequelize.STRING,
       },
       qty: {
-        type: DataTypes.INTEGER,
+        type: Sequelize.INTEGER,
       },
       costPrice: {
-        type: DataTypes.FLOAT,
+        type: Sequelize.FLOAT,
       },
       actionType: {
-        type: DataTypes.STRING,
+        type: Sequelize.STRING,
       },
       createdAt: {
         allowNull: false,
-        type: DataTypes.DATE,
+        type: Sequelize.DATE,
       },
       updatedAt: {
         allowNull: false,
-        type: DataTypes.DATE,
+        type: Sequelize.DATE,
       },
     });
   },
