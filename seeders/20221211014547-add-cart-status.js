@@ -25,6 +25,24 @@ module.exports = {
         name: 'SUCCESS',
       },
     });
+    await CartType.findOrCreate({
+      where: { name: 'REFUND' },
+      defaults: {
+        name: 'REFUND',
+      },
+    });
+    await CartType.findOrCreate({
+      where: { name: 'CANCEL' },
+      defaults: {
+        name: 'CANCEL',
+      },
+    });
+    await CartType.findOrCreate({
+      where: { name: 'HOLD' },
+      defaults: {
+        name: 'HOLD',
+      },
+    });
   },
 
   async down (queryInterface, Sequelize) {
@@ -39,6 +57,15 @@ module.exports = {
     });
     CartType.delete({
       where: { name: 'SUCCESS' },
+    });
+    CartType.delete({
+      where: { name: 'REFUND' },
+    });
+    CartType.delete({
+      where: { name: 'CANCEL' },
+    });
+    CartType.delete({
+      where: { name: 'HOLD' },
     });
   }
 };

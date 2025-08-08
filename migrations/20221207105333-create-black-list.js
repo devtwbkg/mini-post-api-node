@@ -1,16 +1,17 @@
+/** @type {import('sequelize-cli').Migration} */
 module.exports = {
   up: (queryInterface, Sequelize) => {
-    return queryInterface.createTable('BlackLists', {
+    return queryInterface.createTable('black_lists', {
       id: {
         allowNull: false,
         autoIncrement: true,
         primaryKey: true,
         type: Sequelize.INTEGER,
       },
-      customerId: {
+      customer_id: {       // snake_case
         type: Sequelize.STRING,
       },
-      dealerId: {
+      dealer_id: {         // snake_case
         type: Sequelize.STRING,
       },
       name: {
@@ -19,17 +20,17 @@ module.exports = {
       remark: {
         type: Sequelize.TEXT,
       },
-      createdAt: {
+      created_at: {        // snake_case
         allowNull: false,
         type: Sequelize.DATE,
       },
-      updatedAt: {
+      updated_at: {        // snake_case
         allowNull: false,
         type: Sequelize.DATE,
       },
     });
   },
   down: (queryInterface) => {
-    return queryInterface.dropTable('BlackLists');
+    return queryInterface.dropTable('black_lists');
   },
 };

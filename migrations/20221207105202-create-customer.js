@@ -1,6 +1,7 @@
+/** @type {import('sequelize-cli').Migration} */
 module.exports = {
-  up: (queryInterface, Sequelize) => {
-    return queryInterface.createTable('Customers', {
+  up: async (queryInterface, Sequelize) => {
+    await queryInterface.createTable('customers', {
       id: {
         allowNull: false,
         autoIncrement: true,
@@ -10,25 +11,33 @@ module.exports = {
       name: {
         type: Sequelize.STRING,
       },
-      customerCode: {
+      customer_code: {
         type: Sequelize.STRING,
       },
-      isActive: {
+      is_active: {
         type: Sequelize.BOOLEAN,
         allowNull: false,
-        efaultValue: true,
+        defaultValue: true,
       },
-      createdAt: {
+      created_at: {
         allowNull: false,
         type: Sequelize.DATE,
       },
-      updatedAt: {
+      updated_at: {
         allowNull: false,
         type: Sequelize.DATE,
       },
     });
+
+    // สร้าง index ที่ customer_code
+    await queryInterface.addIndex('customers', ['customer_code'], {
+      name: 'idx_customers_customer_code',
+    }); 
   },
-  down: (queryInterface) => {
-    return queryInterface.dropTable('Customers');
+
+  down: async (queryInterface) => {
+    await queryInterface.removeIndex('customers', 'idx_customers_customer_code');
+    await queryInterface.removeIndex('customers', 'idx_customers_id');
+    await queryInterface.dropTable('customers');
   },
 };

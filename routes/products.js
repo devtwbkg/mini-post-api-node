@@ -48,7 +48,15 @@ router.get('/', (req, res, next) => {
   const sortBy = convertOrder(sort);
   Product.findAndCountAll({
     include: [
-      { model: Images, as: 'images', through: { attributes: [] } },
+      {
+      model: Images,
+      as: 'images',
+      where: {
+        entityType: 'product',
+        isActive: true,
+      },
+      required: false,
+    },
       { model: Unit, as: 'unit' },
       { model: Category, as: 'category' },
       { model: Zone, as: 'zone' },

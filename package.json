@@ -1,6 +1,6 @@
 {
   "name": "app-name",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "main": "app.js",
   "license": "MIT",
   "scripts": {
@@ -23,52 +23,53 @@
     "erd": "sequelize-erd --source ./erd.js --destination ./erd.svg"
   },
   "dependencies": {
-    "body-parser": "^1.20.2",
+    "body-parser": "^1.20.3",
     "cls-hooked": "^4.2.2",
     "cors": "^2.8.5",
     "crypto": "^1.0.1",
     "crypto-random-string": "^5.0.0",
-    "debug": "^4.3.4",
+    "debug": "^4.3.6",
     "dotenv-flow": "^4.1.0",
     "errorhandler": "^1.5.1",
-    "express": "^4.18.3",
+    "express": "^4.19.2",
     "express-jsdoc-swagger": "^1.8.0",
-    "express-session": "^1.18.0",
-    "express-validator": "^7.0.1",
-    "form-data": "^4.0.0",
+    "express-session": "^1.18.1",
+    "express-validator": "^7.2.1",
+    "form-data": "^4.0.1",
     "generate-password": "^1.7.1",
     "http-errors": "^2.0.0",
     "hybrid-crypto-js": "^0.2.4",
     "jsonwebtoken": "^9.0.2",
     "lodash": "^4.17.21",
-    "mailgun.js": "^10.2.1",
+    "mailgun.js": "^11.1.0",
     "moment": "^2.30.1",
     "morgan": "^1.10.0",
-    "multer": "^1.4.4",
+    "multer": "^1.4.5-lts.1",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
-    "pg": "^8.11.3",
+    "pg": "^8.13.1",
     "pluralize": "^8.0.0",
     "rand-token": "^1.0.1",
-    "response-time": "^2.3.2",
+    "response-time": "^2.3.3",
     "sequelize": "^6.37.1",
+    "sequelize-cli": "^6.6.2",
     "sequelize-erd": "^1.3.1",
     "sequelize-log-syntax-colors": "^2.1.3-0",
-    "yeoman-generator": "^7.1.1"
+    "yeoman-generator": "^7.2.0"
   },
   "devDependencies": {
-    "eslint": "^8.57.0",
+    "eslint": "^8.50.0",
     "eslint-config-airbnb": "^19.0.4",
     "eslint-config-airbnb-base": "^15.0.0",
     "eslint-config-prettier": "^9.1.0",
     "eslint-config-recommended": "^4.1.0",
-    "eslint-plugin-import": "^2.29.1",
+    "eslint-plugin-import": "^2.31.0",
     "eslint-plugin-node": "^11.1.0",
-    "eslint-plugin-prettier": "^5.1.3",
-    "husky": "^9.0.11",
-    "lint-staged": "^15.2.2",
-    "nodemon": "^3.1.0",
-    "prettier": "^3.2.5",
+    "eslint-plugin-prettier": "^5.2.1",
+    "husky": "^9.1.3",
+    "lint-staged": "^15.2.10",
+    "nodemon": "^3.1.4",
+    "prettier": "^3.3.3",
     "sequelize-cli": "^6.6.2"
   },
   "husky": {
@@ -83,6 +84,6 @@
     ]
   },
   "engines": {
-    "node": ">=12.22.0"
+    "node": ">=18.0.0"
   }
 }

@@ -5,39 +5,31 @@ const _ = require('lodash');
 
 const toSwaggerType = (type) => {
   const inArrayRegexp = /array\(([^)]+)\)/i;
+  const inSquareBracketsRegexp = /\[([^\]]+)]/i;
+  const withSquareBracketsEndingRegexp = /^([^)]+)\[]/i;
+
   if (inArrayRegexp.test(type)) {
     const dataType = toSwaggerType(type.match(inArrayRegexp)[1]);
-    return `Array.\<${dataType}\>`;
+    return `Array.<${dataType}>`;
   }
-
-  const inSquareBracketsRegexp = /\[([^\]]+)]/i;
   if (inSquareBracketsRegexp.test(type)) {
     const dataType = toSwaggerType(type.match(inSquareBracketsRegexp)[1]);
-    return `Array.\<${dataType}\>`;
+    return `Array.<${dataType}>`;
   }
-
-  const withSquareBracketsEndingRegexp = /^([^)]+)\[]/i;
   if (withSquareBracketsEndingRegexp.test(type)) {
     const dataType = toSwaggerType(type.match(withSquareBracketsEndingRegexp)[1]);
-    return `Array.\<${dataType}\>`;
+    return `Array.<${dataType}>`;
   }
 
-  if (
-    /string|text|date|dateonly|enum|uuid|inet|macaddr|cidr|geometry|range/i.test(
-      type
-    )
-  ) {
+  if (/string|text|date|dateonly|enum|uuid|inet|macaddr|cidr|geometry|range/i.test(type)) {
     return 'string';
   }
-
   if (/integer|bigint|real|decimal/i.test(type)) {
     return 'integer';
   }
-
-  if (/float|real|double/i.test(type)) {
+  if (/float|double|real/i.test(type)) {
     return 'number';
   }
-
   if (/boolean/i.test(type)) {
     return 'boolean';
   }
@@ -46,27 +38,24 @@ const toSwaggerType = (type) => {
 };
 
 const toSequelizeType = (type) => {
+  // ARRAY syntax
   const inSquareBracketsRegexp = /\[([^\]]+)]/i;
+  const withSquareBracketsEndingRegexp = /^([^)]+)\[]/i;
   if (inSquareBracketsRegexp.test(type)) {
     const dataType = toSequelizeType(type.match(inSquareBracketsRegexp)[1]);
-    return `ARRAY(Sequelize.${dataType})`;
+    return `ARRAY(DataTypes.${dataType})`;
   }
-  const withSquareBracketsEndingRegexp = /^([^)]+)\[]/i;
   if (withSquareBracketsEndingRegexp.test(type)) {
     const dataType = toSequelizeType(type.match(withSquareBracketsEndingRegexp)[1]);
-    return `ARRAY(Sequelize.${dataType})`;
+    return `ARRAY(DataTypes.${dataType})`;
   }
 
-  const withParameterRegexp = /\((["'0-9].+)\)]/i;
+  // ENUM or parameterized type e.g. DECIMAL(10,2)
+  const withParameterRegexp = /\((["'0-9, ]+)\)/i;
   if (withParameterRegexp.test(type)) {
-    const dataType = toSequelizeType(type.match(withParameterRegexp)[1]);
-    return type.replace(withParameterRegexp, `(${dataType})`);
-  }
-
-  const withNestedTypeRegexp = /\(((DataTypes\.|Sequelize\.)?.+)\)]/i;
-  if (withNestedTypeRegexp.test(type)) {
-    const dataType = toSequelizeType(type.match(withNestedTypeRegexp)[1]);
-    return type.replace(withNestedTypeRegexp, `(Sequelize.${dataType})`);
+    const baseType = type.split('(')[0].trim().toUpperCase();
+    const params = type.match(withParameterRegexp)[1];
+    return `${baseType}(${params})`;
   }
 
   return type.toUpperCase();
@@ -104,7 +93,7 @@ module.exports = class extends Generator {
       };
 
       const modelAttributesArray =
-        modelAttributes.length === 1 && modelAttributes[0].indexOf(' ') >= 0
+        modelAttributes.length === 1 && modelAttributes[0].includes(' ')
           ? modelAttributes[0].split(/[, ]/)
           : modelAttributes;
 
@@ -112,10 +101,7 @@ module.exports = class extends Generator {
         const [key, dataType] = item.split(':');
         acc[key] = {
           model: toSequelizeType(dataType).replace(/Sequelize/gi, 'DataTypes'),
-          migration: toSequelizeType(dataType).replace(
-            /DataTypes|Sequelize/gi,
-            'Sequelize'
-          ),
+          migration: toSequelizeType(dataType).replace(/DataTypes|Sequelize/gi, 'Sequelize'),
           swagger: toSwaggerType(dataType),
         };
         return acc;
@@ -127,21 +113,19 @@ module.exports = class extends Generator {
 
   app() {
     this.fs.copyTpl(
-      '_templates/model.js.ejs',
+      this.templatePath('model.js.ejs'),
       this.destinationPath(`models/${this.modelName.camelCase}.js`),
       this
     );
     this.fs.copyTpl(
-      '_templates/migration.js.ejs',
+      this.templatePath('migration.js.ejs'),
       this.destinationPath(
-        `migrations/${moment().format('YYYYMMDDhhmmss')}-create-${
-          this.modelName.kebabCase
-        }.js`
+        `migrations/${moment().format('YYYYMMDDHHmmss')}-create-${this.modelName.kebabCase}.js`
       ),
       this
     );
     this.fs.copyTpl(
-      '_templates/route.js.ejs',
+      this.templatePath('route.js.ejs'),
       this.destinationPath(`routes/${this.pluralModelName.lowerCamelCase}.js`),
       this
     );
@@ -154,7 +138,6 @@ Add next code to routes/index.js:
 
 const ${this.pluralModelName.lowerCamelCase} = require('./${this.pluralModelName.lowerCamelCase}');
 router.use('/${this.pluralModelName.lowerCamelCase}', ${this.pluralModelName.lowerCamelCase});
-
 `
     );
   }

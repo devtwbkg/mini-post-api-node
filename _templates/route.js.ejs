@@ -1,10 +1,14 @@
-const router = require('express').Router();<% if (isSecure) { %>
-const passport = require('passport');<% } %>
-const { pick } = require('lodash');
-const { DEFAULT_PER_PAGE_COUNT,BEARER_KEY } = require('../config/constants');
-const { <%= modelName.camelCase %> } = require('../models');
+const router = require('express').Router();
 <% if (isSecure) { %>
-router.all('*', passport.authenticate(JWT_BEARER));<% } %>
+const passport = require('passport');
+<% } %>
+const { pick } = require('lodash');
+const { DEFAULT_PER_PAGE_COUNT } = require('../config/constants');
+const { <%= modelName.camelCase %> } = require('../models');
+const { getPagination, convertOrder } = require('../utils/pagination'); // ควรมี utils
+<% if (isSecure) { %>
+router.all('*', passport.authenticate(JWT_BEARER, { session: false }));
+<% } %>
 
 
 /**
@@ -23,29 +27,29 @@ router.all('*', passport.authenticate(JWT_BEARER));<% } %>
  * @param {integer} perPageCount.query - eg: 20
  * @return {<%= modelName.camelCase %>Paginated} 200 - <%= pluralModelName.camelCase %> paginated list
  */
-router.get('/', (req, res, next) => {
+router.get('/', async (req, res, next) => {
+  try {
     const sort = req.query.sort ?? ['id,asc'];
-    const q = req.query.q ?? '';
-
-    const pageIndex = isNaN(Number(req.query._page)) ? 0 : Number(req.query._page) - 1;
-    const perPageCount = isNaN(Number(req.query._limit)) ? DEFAULT_PER_PAGE_COUNT : Number(req.query._limit);
+    const pageIndex = Number.parseInt(req.query._page) - 1 || 0;
+    const perPageCount = Number.parseInt(req.query._limit) || DEFAULT_PER_PAGE_COUNT;
 
     const { limit, offset } = getPagination(pageIndex, perPageCount);
+    const order = convertOrder(sort);
 
-    const sortBy = convertOrder(sort);
+    const { count, rows } = await <%= modelName.camelCase %>.findAndCountAll({
+      offset,
+      limit,
+      order
+    });
 
-  <%= modelName.camelCase %>.findAndCountAll({
-    offset: perPageCount * pageIndex,
-    limit: perPageCount,
-  })
-    .then(({ count, rows }) =>
-      res.json({
-        totalCount: count,
-        pageIndex,
-        data: rows,
-      })
-    )
-    .catch(next);
+    res.json({
+      totalCount: count,
+      pageIndex,
+      data: rows
+    });
+  } catch (err) {
+    next(err);
+  }
 });
 
 /**
@@ -61,12 +65,16 @@ router.get('/', (req, res, next) => {
  * @param {<%= modelName.camelCase %>CreationData} request.body.required - <%= modelName.camelCase %> data
  * @return {<%= modelName.camelCase %>} 200 - Created <%= modelName.camelCase %>
  */
-router.post('/', (req, res, next) => {
-  <%= modelName.camelCase %>.create(pick(req.body, [<% for (attributeName in modelAttibutes) { %>
-    '<%= attributeName %>',<% } %>
-  ]))
-    .then((<%= modelName.lowerCamelCase %>) => res.json(<%= modelName.lowerCamelCase %>))
-    .catch(next);
+router.post('/', async (req, res, next) => {
+  try {
+    const data = pick(req.body, [<% for (attributeName in modelAttibutes) { %>
+      '<%= attributeName %>',<% } %>
+    ]);
+    const created = await <%= modelName.camelCase %>.create(data);
+    res.status(201).json(created);
+  } catch (err) {
+    next(err);
+  }
 });
 
 
@@ -78,11 +86,15 @@ router.post('/', (req, res, next) => {
  * @param {integer} id.path.required
  * @return {<%= modelName.camelCase %>} 200 - <%= modelName.camelCase %>
  */
-router.get('/:id', (req, res, next) =>
-  <%= modelName.camelCase %>.findByPk(req.params.id)
-    .then((<%= modelName.lowerCamelCase %>) => res.json(<%= modelName.lowerCamelCase %>))
-    .catch(next)
-);
+router.get('/:id', async (req, res, next) => {
+  try {
+    const record = await <%= modelName.camelCase %>.findByPk(req.params.id);
+    if (!record) return res.status(404).json({ message: 'Not Found' });
+    res.json(record);
+  } catch (err) {
+    next(err);
+  }
+});
 
 /**
  * PATCH /api/<%= pluralModelName.kebabCase %>/{id}
@@ -93,19 +105,23 @@ router.get('/:id', (req, res, next) =>
  * @param {<%= modelName.camelCase %>CreationData} request.body.required
  * @return {<%= modelName.camelCase %>} 200 - Updated <%= modelName.camelCase %>
  */
-router.patch('/:id', (req, res, next) =>
-  <%= modelName.camelCase %>.update(
-    pick(req.body, [<% for (attributeName in modelAttibutes) { %>
+router.patch('/:id', async (req, res, next) => {
+  try {
+    const data = pick(req.body, [<% for (attributeName in modelAttibutes) { %>
       '<%= attributeName %>',<% } %>
-    ]),
-    {
+    ]);
+
+    const [count, [updated]] = await <%= modelName.camelCase %>.update(data, {
       where: { id: req.params.id },
-      returning: true,
-    }
-  )
-    .then(([count, [<%= modelName.lowerCamelCase %>]]) => res.json(<%= modelName.lowerCamelCase %>))
-    .catch(next)
-);
+      returning: true
+    });
+
+    if (!count) return res.status(404).json({ message: 'Not Found' });
+    res.json(updated);
+  } catch (err) {
+    next(err);
+  }
+});
 
 /**
  * DELETE /api/<%= pluralModelName.kebabCase %>/{id}
@@ -115,12 +131,16 @@ router.patch('/:id', (req, res, next) =>
  * @param {integer} id.path.required
  * @return {integer} 200 - Deleted count
  */
-router.delete('/:id', (req, res, next) =>
-  <%= modelName.camelCase %>.destroy({
-    where: { id: req.params.id },
-  })
-    .then((count) => res.json(count))
-    .catch(next)
-);
+router.delete('/:id', async (req, res, next) => {
+  try {
+    const count = await <%= modelName.camelCase %>.destroy({
+      where: { id: req.params.id }
+    });
+    if (!count) return res.status(404).json({ message: 'Not Found' });
+    res.json({ deleted: count });
+  } catch (err) {
+    next(err);
+  }
+});
 
 module.exports = router;

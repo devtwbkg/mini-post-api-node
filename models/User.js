@@ -56,7 +56,12 @@ module.exports = (sequelize, DataTypes) => {
         },
       },
     },
-    {}
+    {
+      tableName: 'users', // ตั้งชื่อตารางเป็น snake_case ตรงนี้
+      freezeTableName: true, // ป้องกัน sequelize แปลงชื่อตารางเป็นพหูพจน์
+      underscored: true, // สั่งให้คอลัมน์ในฐานข้อมูลใช้ snake_case เช่น created_at, updated_at
+      timestamps: true, // ให้ Sequelize สร้างและจัดการ createdAt, updatedAt อัตโนมัติ
+    }
   );
   User.associate = function () {
     // associations can be defined here
@@ -72,7 +77,7 @@ module.exports = (sequelize, DataTypes) => {
     return values;
   };
 
-  User.prototype.isEqualPassword = function(password) {
+  User.prototype.isEqualPassword = function (password) {
     return encrypt(password, this.encryptionHash) === this.encryptedPassword;
   };
 

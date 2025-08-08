@@ -39,7 +39,13 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.STRING,
       },
     },
-    {}
+    {
+      tableName: 'orders',
+      freezeTableName: true, // ถ้าอยากให้ชื่อ table ตรงกับ model
+      underscored: true, // ใช้ snake_case ใน column names เช่น created_at
+      timestamps: true, // สร้าง createdAt, updatedAt อัตโนมัติ
+      paranoid: false, // ปิด soft delete ถ้าไม่ต้องการ
+    }
   );
   Order.associate = function () {
     // associations can be defined here

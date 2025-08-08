@@ -51,16 +51,6 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.FLOAT,
         allowNull: false,
       },
-      imageId: {
-        type: DataTypes.INTEGER,
-        get() {
-          const value = this.getDataValue('imageId');
-          return value ? parseInt(value) : null;
-        },
-        set(value) {
-          this.setDataValue('imageId', value ? parseInt(value) : null);
-        }
-      },
       categoryId: {
         type: DataTypes.INTEGER,
         get() {
@@ -69,7 +59,7 @@ module.exports = (sequelize, DataTypes) => {
         },
         set(value) {
           this.setDataValue('categoryId', value ? parseInt(value) : null);
-        }
+        },
       },
       zoneId: {
         type: DataTypes.INTEGER,
@@ -79,7 +69,7 @@ module.exports = (sequelize, DataTypes) => {
         },
         set(value) {
           this.setDataValue('zoneId', value ? parseInt(value) : null);
-        }
+        },
       },
       unitId: {
         type: DataTypes.INTEGER,
@@ -90,7 +80,7 @@ module.exports = (sequelize, DataTypes) => {
         },
         set(value) {
           this.setDataValue('unitId', value ? parseInt(value) : null);
-        }
+        },
       },
       expiredDate: {
         type: DataTypes.DATE,
@@ -106,7 +96,13 @@ module.exports = (sequelize, DataTypes) => {
         defaultValue: true,
       },
     },
-    {}
+    {
+      tableName: 'products',
+      freezeTableName: true, // ถ้าอยากให้ชื่อ table ตรงกับ model
+      underscored: true, // ใช้ snake_case ใน column names เช่น created_at
+      timestamps: true, // สร้าง createdAt, updatedAt อัตโนมัติ
+      paranoid: false, // ปิด soft delete ถ้าไม่ต้องการ
+    }
   );
   Product.associate = function (models) {
     Product.belongsTo(models.Unit, {
@@ -130,11 +126,9 @@ module.exports = (sequelize, DataTypes) => {
       targetKey: 'id',
     });
 
-    Product.belongsToMany(models.Images, {
+    Product.hasMany(models.Images, {
       as: 'images',
-      through: 'Images',
-      foreignKey: 'ownerId',
-      otherKey: 'id',
+      foreignKey: 'ownerId', // ตั้งชื่อ FK ให้ชัดเจนว่าเป็นของ product
     });
   };
 

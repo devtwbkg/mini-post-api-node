@@ -37,7 +37,7 @@ module.exports = {
      * await queryInterface.bulkDelete('People', null, {});
      */
     SaleType.delete({
-      where: { name: RETAIL },
+      where: { name: WHOLESALE },
     });
     SaleType.delete({
       where: { name: RETAIL },

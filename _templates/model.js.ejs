@@ -1,4 +1,4 @@
-module.exports = (sequelize, Sequelize) => {
+module.exports = (sequelize, DataTypes) => {
   /**
    * @typedef {object} <%= modelName.camelCase %>
    * @property {string} id<% for (attributeName in modelAttibutes) { %>
@@ -13,16 +13,36 @@ module.exports = (sequelize, Sequelize) => {
         allowNull: false,
         autoIncrement: true,
         primaryKey: true,
-        type: Sequelize.INTEGER,
+        type: DataTypes.INTEGER,
       },<% for (attributeName in modelAttibutes) { %>
       <%= attributeName %>: {
-        type: Sequelize.<%- modelAttibutes[attributeName].model %>,
+        type: DataTypes.<%- modelAttibutes[attributeName].model %>,
       },<% } %>
     },
-    {}
+    {
+      freezeTableName: true, // ✅ ป้องกัน Sequelize เปลี่ยนเป็นพหูพจน์
+      timestamps: true       // ✅ ให้ Sequelize จัดการ created_at / updated_at
+      tableName: '<%= modelName.snakeCase %>', // ช่วยกันปัญหาชื่อ table default เป็น plural
+      underscored: true,     // ✅ ใช้ snake_case ใน column name เช่น created_at
+
+      /*
+      // ตัวอย่างการเพิ่ม index ให้กับ column
+      indexes: [
+        {
+          unique: true,              // ถ้าต้องการ unique index
+          fields: ['column_name'],   // ชื่อ column ที่ต้องการทำ index
+          name: 'custom_index_name'  // ตั้งชื่อ index (optional)
+        },
+        {
+          fields: ['another_column'], // index ปกติ (ไม่ unique)
+        }
+      ],
+      */
+    }
   );
-  <%= modelName.camelCase %>.associate = function () {
-    // associations can be defined here
+
+  <%= modelName.camelCase %>.associate = function (models) {
+    // associations here
   };
 
   return <%= modelName.camelCase %>;

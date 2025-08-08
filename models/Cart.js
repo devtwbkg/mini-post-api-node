@@ -1,5 +1,3 @@
-const Customer = require("./Customer");
-
 module.exports = (sequelize, DataTypes) => {
   /**
    * @typedef {object} Cart
@@ -70,14 +68,22 @@ module.exports = (sequelize, DataTypes) => {
       },
       customerId: {
         type: DataTypes.INTEGER,
+        allowNull: true,
         references: {
-          model: Customer, // 'Actors' would also work
+          model: 'customers', // ชื่อตารางฐานข้อมูล (ตรงกับ migration)
           key: 'id',
         },
       },
     },
-    {}
+    {
+      tableName: 'carts',
+      freezeTableName: true, // ถ้าอยากให้ชื่อ table ตรงกับ model
+      underscored: true, // ใช้ snake_case ใน column names เช่น created_at
+      timestamps: true, // สร้าง createdAt, updatedAt อัตโนมัติ
+      paranoid: false, // ปิด soft delete ถ้าไม่ต้องการ
+    }
   );
+
   Cart.associate = function (models) {
     // associations can be defined here
     Cart.belongsTo(models.CartProduct, {

@@ -1,6 +1,7 @@
+/** @type {import('sequelize-cli').Migration} */
 module.exports = {
   up: (queryInterface, Sequelize) => {
-    return queryInterface.createTable('Zones', {
+    return queryInterface.createTable('zones', {
       id: {
         allowNull: false,
         autoIncrement: true,
@@ -13,22 +14,22 @@ module.exports = {
       location: {
         type: Sequelize.STRING,
       },
-      isActive: {
+      is_active: {
         type: Sequelize.BOOLEAN,
         allowNull: false,
         efaultValue: true,
       },
-      createdAt: {
+      created_at: {
         allowNull: false,
         type: Sequelize.DATE,
       },
-      updatedAt: {
+      updated_at: {
         allowNull: false,
         type: Sequelize.DATE,
       },
     });
   },
   down: (queryInterface) => {
-    return queryInterface.dropTable('Zones');
+    return queryInterface.dropTable('zones');
   },
 };

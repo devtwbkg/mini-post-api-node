@@ -1,6 +1,7 @@
+/** @type {import('sequelize-cli').Migration} */
 module.exports = {
   up: (queryInterface, Sequelize) => {
-    return queryInterface.createTable('Dealers', {
+    return queryInterface.createTable('dealers', {
       id: {
         allowNull: false,
         autoIncrement: true,
@@ -13,28 +14,28 @@ module.exports = {
       contact: {
         type: Sequelize.STRING,
       },
-      phoneNumber: {
+      phone_number: {       // เปลี่ยนเป็น snake_case
         type: Sequelize.STRING(10),
       },
       address: {
         type: Sequelize.STRING,
       },
-      isActive: {
+      is_active: {          // เปลี่ยนเป็น snake_case และแก้ typo efaultValue -> defaultValue
         type: Sequelize.BOOLEAN,
         allowNull: false,
-        efaultValue: true,
+        defaultValue: true,
       },
-      createdAt: {
+      created_at: {         // เปลี่ยนเป็น snake_case
         allowNull: false,
         type: Sequelize.DATE,
       },
-      updatedAt: {
+      updated_at: {         // เปลี่ยนเป็น snake_case
         allowNull: false,
         type: Sequelize.DATE,
       },
     });
   },
   down: (queryInterface) => {
-    return queryInterface.dropTable('Dealers');
+    return queryInterface.dropTable('dealers');
   },
 };

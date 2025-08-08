@@ -45,7 +45,13 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.FLOAT,
       },
     },
-    {}
+    {
+      tableName: 'cart_products',
+      freezeTableName: true, // ถ้าอยากให้ชื่อ table ตรงกับ model
+      underscored: true, // ใช้ snake_case ใน column names เช่น created_at
+      timestamps: true, // สร้าง createdAt, updatedAt อัตโนมัติ
+      paranoid: false, // ปิด soft delete ถ้าไม่ต้องการ
+    }
   );
   CartProduct.associate = function (models) {
     // // associations can be defined here
